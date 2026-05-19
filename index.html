@@ -1,0 +1,1394 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>窥视者之眼 - The Watcher's Eye</title>
+    <style>
+        :root {
+            --bg: #1a0000;
+            --red: #c41212;
+            --dark-red: #7a0000;
+            --white: #f5ecec;
+            --pink: #f0d0d0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0d0000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', 'Source Code Pro', 'Menlo', monospace;
+            overflow-x: hidden;
+            cursor: crosshair;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+        }
+
+        /* 背景氛围 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(ellipse at center, rgba(180, 0, 0, 0.08) 0%, transparent 70%),
+                radial-gradient(ellipse at 30% 50%, rgba(200, 20, 20, 0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 40%, rgba(160, 0, 0, 0.05) 0%, transparent 55%);
+            pointer-events: none;
+            z-index: 0;
+            animation: ambientPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes ambientPulse {
+            0%,
+            100% {
+                opacity: 0.7;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            background: #140101;
+            border: 3px solid #5a1010;
+            border-radius: 4px;
+            box-shadow:
+                0 0 60px rgba(180, 0, 0, 0.35),
+                0 0 120px rgba(120, 0, 0, 0.2),
+                inset 0 0 30px rgba(0, 0, 0, 0.5),
+                0 4px 20px rgba(0, 0, 0, 0.7);
+            padding: 14px;
+            max-width: 850px;
+            width: 95vw;
+            transition: box-shadow 0.8s ease;
+        }
+
+        .container.exposed {
+            border-color: #ff1a1a;
+            box-shadow:
+                0 0 80px rgba(255, 0, 0, 0.6),
+                0 0 160px rgba(200, 0, 0, 0.4),
+                0 0 240px rgba(255, 30, 30, 0.3),
+                inset 0 0 40px rgba(180, 0, 0, 0.4),
+                0 4px 20px rgba(0, 0, 0, 0.7);
+            animation: exposedGlow 0.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes exposedGlow {
+            0% {
+                box-shadow: 0 0 80px rgba(255, 0, 0, 0.6), 0 0 160px rgba(200, 0, 0, 0.4), 0 0 240px rgba(255, 30, 30, 0.3), inset 0 0 40px rgba(180, 0, 0, 0.4);
+            }
+            100% {
+                box-shadow: 0 0 100px rgba(255, 40, 40, 0.8), 0 0 200px rgba(220, 20, 20, 0.5), 0 0 300px rgba(255, 50, 50, 0.4), inset 0 0 55px rgba(200, 20, 20, 0.5);
+            }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px 10px 10px;
+            color: #d4a0a0;
+            font-size: 13px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .header .title {
+            font-weight: bold;
+            color: #e8b0b0;
+            letter-spacing: 3px;
+            font-size: 14px;
+        }
+        .header .counter {
+            color: #ff6666;
+            font-weight: bold;
+            font-size: 15px;
+            transition: color 0.3s;
+        }
+        .header .counter.all-found {
+            color: #ff2222;
+            animation: counterBlink 0.5s ease-in-out infinite;
+        }
+        @keyframes counterBlink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            border: 2px solid #3a0a0a;
+            border-radius: 2px;
+            overflow: hidden;
+            background: #100000;
+            line-height: 0;
+            transition: border-color 0.5s;
+        }
+        .canvas-wrapper.exposed {
+            border-color: #ff3333;
+            animation: borderFlicker 0.2s ease-in-out infinite alternate;
+        }
+        @keyframes borderFlicker {
+            0% {
+                border-color: #ff3333;
+            }
+            100% {
+                border-color: #ff0000;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+            transition: filter 0.1s;
+        }
+        canvas.glitching {
+            animation: canvasGlitch 0.15s steps(3) infinite;
+        }
+        @keyframes canvasGlitch {
+            0% {
+                filter: none;
+                transform: translate(0, 0);
+            }
+            25% {
+                filter: brightness(1.4) saturate(2);
+                transform: translate(-3px, 2px);
+            }
+            50% {
+                filter: brightness(0.6) hue-rotate(10deg);
+                transform: translate(2px, -1px);
+            }
+            75% {
+                filter: brightness(1.3) contrast(1.5);
+                transform: translate(-1px, -2px);
+            }
+            100% {
+                filter: none;
+                transform: translate(0, 0);
+            }
+        }
+
+        .hint {
+            text-align: center;
+            color: #996666;
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            margin-top: 10px;
+            transition: color 0.5s;
+            min-height: 20px;
+        }
+        .hint.warning {
+            color: #ff4444;
+            animation: hintPulse 1s ease-in-out infinite;
+        }
+        @keyframes hintPulse {
+            0%,
+            100% {
+                opacity: 0.7;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* 扫描线覆盖 */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            background: repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 3px,
+                    rgba(0, 0, 0, 0.03) 3px,
+                    rgba(0, 0, 0, 0.03) 4px);
+            opacity: 0.6;
+            border-radius: 2px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 600px) {
+            .container {
+                padding: 8px;
+                width: 98vw;
+                border-width: 2px;
+            }
+            .header {
+                font-size: 10px;
+                padding: 4px 6px 6px 6px;
+                letter-spacing: 1px;
+            }
+            .header .title {
+                font-size: 11px;
+                letter-spacing: 2px;
+            }
+            .header .counter {
+                font-size: 12px;
+            }
+            .hint {
+                font-size: 10px;
+                letter-spacing: 1px;
+                margin-top: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="container">
+        <div class="header">
+            <span class="title">🔴 监控画面 #47</span>
+            <span>发现: <span class="counter" id="counter">0/8</span></span>
+        </div>
+        <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="mainCanvas"></canvas>
+            <div class="scanlines"></div>
+        </div>
+        <div class="hint" id="hint">🖱️ 点击房间物品，寻找隐藏的针孔摄像头...</div>
+    </div>
+
+    <script>
+        (function() {
+            // ==================== DOM元素 ====================
+            const canvas = document.getElementById('mainCanvas');
+            const ctx = canvas.getContext('2d');
+            const container = document.getElementById('container');
+            const canvasWrapper = document.getElementById('canvasWrapper');
+            const counterEl = document.getElementById('counter');
+            const hintEl = document.getElementById('hint');
+
+            // ==================== 内部尺寸 ====================
+            const W = 800;
+            const H = 500;
+            canvas.width = W;
+            canvas.height = H;
+
+            // ==================== 音频系统 ====================
+            let audioCtx = null;
+            let audioInitialized = false;
+            let masterGain = null;
+            let droneOscillators = [];
+            let droneGain = null;
+            let droneActive = false;
+
+            function initAudio() {
+                if (audioInitialized) return;
+                try {
+                    audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = 0.35;
+                    masterGain.connect(audioCtx.destination);
+                    audioInitialized = true;
+                    startDrone();
+                } catch (e) {
+                    console.warn('音频初始化失败:', e);
+                }
+            }
+
+            function startDrone() {
+                if (!audioCtx || droneActive) return;
+                droneActive = true;
+                droneGain = audioCtx.createGain();
+                droneGain.gain.value = 0.06;
+                droneGain.connect(masterGain);
+
+                // 低频嗡嗡声 - 多层振荡器
+                const freqs = [55, 58, 82, 110];
+                freqs.forEach((freq) => {
+                    const osc = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.value = freq;
+                    osc.detune.value = (Math.random() - 0.5) * 8;
+                    gainNode.gain.value = 0.15 / freqs.length;
+                    osc.connect(gainNode);
+                    gainNode.connect(droneGain);
+
+                    // 慢速频率调制
+                    const lfo = audioCtx.createOscillator();
+                    const lfoGain = audioCtx.createGain();
+                    lfo.type = 'sine';
+                    lfo.frequency.value = 0.3 + Math.random() * 0.5;
+                    lfoGain.gain.value = 2 + Math.random() * 3;
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(osc.frequency);
+                    lfo.start();
+
+                    osc.start();
+                    droneOscillators.push({ osc, gainNode, lfo, lfoGain });
+                });
+
+                // 添加滤波器扫频
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 200;
+                filter.Q.value = 1.5;
+                droneGain.disconnect();
+                droneGain.connect(filter);
+                filter.connect(masterGain);
+
+                // 保存引用以便后续调整
+                droneGain._filter = filter;
+            }
+
+            function stopDrone() {
+                droneOscillators.forEach(({ osc, lfo }) => {
+                    try { osc.stop(); } catch (e) {}
+                    try { lfo.stop(); } catch (e) {}
+                });
+                droneOscillators = [];
+                if (droneGain) {
+                    droneGain.gain.value = 0;
+                }
+                droneActive = false;
+            }
+
+            function playClickSound(found = false) {
+                if (!audioCtx || !masterGain) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(masterGain);
+
+                if (found) {
+                    // 发现摄像头的音效 - 尖锐提示音
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(1200, now);
+                    osc.frequency.exponentialRampToValueAtTime(1800, now + 0.08);
+                    osc.frequency.exponentialRampToValueAtTime(900, now + 0.2);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+
+                    // 第二声
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.type = 'square';
+                    osc2.frequency.setValueAtTime(1500, now + 0.15);
+                    osc2.frequency.exponentialRampToValueAtTime(2000, now + 0.2);
+                    osc2.frequency.exponentialRampToValueAtTime(1000, now + 0.3);
+                    gain2.gain.setValueAtTime(0.2, now + 0.15);
+                    gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc2.connect(gain2);
+                    gain2.connect(masterGain);
+                    osc2.start(now + 0.15);
+                    osc2.stop(now + 0.4);
+                } else {
+                    // 普通点击音效 - 短促咔嗒
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.exponentialRampToValueAtTime(60, now + 0.05);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                }
+            }
+
+            function playExposedAlarm() {
+                if (!audioCtx || !masterGain) return;
+                stopDrone();
+                const now = audioCtx.currentTime;
+
+                // 警报音 - 交替频率
+                for (let i = 0; i < 6; i++) {
+                    const t = now + i * 0.45;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    const baseFreq = i % 2 === 0 ? 800 : 1100;
+                    osc.frequency.setValueAtTime(baseFreq, t);
+                    osc.frequency.setValueAtTime(baseFreq * 1.3, t + 0.1);
+                    osc.frequency.setValueAtTime(baseFreq, t + 0.25);
+                    gain.gain.setValueAtTime(0.3, t);
+                    gain.gain.setValueAtTime(0.1, t + 0.35);
+                    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.44);
+                    osc.connect(gain);
+                    gain.connect(masterGain);
+                    osc.start(t);
+                    osc.stop(t + 0.5);
+                }
+
+                // 加入噪声爆发
+                const bufferSize = audioCtx.sampleRate * 1.5;
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() - 0.5) * 2 * Math.max(0, 1 - i / bufferSize);
+                }
+                const noise = audioCtx.createBufferSource();
+                const noiseGain = audioCtx.createGain();
+                noise.buffer = noiseBuffer;
+                noiseGain.gain.setValueAtTime(0.2, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+                noise.connect(noiseGain);
+                noiseGain.connect(masterGain);
+                noise.start(now);
+            }
+
+            // ==================== 游戏状态 ====================
+            const totalCameras = 8;
+            let camerasFound = 0;
+            let allExposed = false;
+            let exposedStartTime = 0;
+            const foundCameras = new Set(); // 存储已找到的摄像头索引
+
+            // 摄像头隐藏位置 (基于800x500画布)
+            const cameraSpots = [
+                { id: 0, x: 400, y: 16, r: 17, name: '烟雾探测器', item: '天花板烟雾探测器' },
+                { id: 1, x: 308, y: 118, r: 13, name: '画框角落', item: '墙上画框的边框缝隙' },
+                { id: 2, x: 78, y: 205, r: 14, name: '书架', item: '书架上的旧书堆中' },
+                { id: 3, x: 762, y: 378, r: 12, name: '电源插座', item: '墙角电源插座孔内' },
+                { id: 4, x: 188, y: 312, r: 15, name: '台灯底座', item: '床头柜台灯底座' },
+                { id: 5, x: 448, y: 52, r: 19, name: '空调出风口', item: '空调出风口格栅后' },
+                { id: 6, x: 618, y: 302, r: 13, name: '闹钟', item: '床头闹钟表盘内侧' },
+                { id: 7, x: 715, y: 48, r: 12, name: '窗帘杆', item: '窗帘杆装饰球内' },
+            ];
+
+            // ==================== 场景绘制函数 ====================
+            function drawScene(targetCtx, w, h) {
+                // 背景墙壁 - 浅粉白色
+                const wallGrad = targetCtx.createLinearGradient(0, 0, 0, h);
+                wallGrad.addColorStop(0, '#f9f0f0');
+                wallGrad.addColorStop(0.6, '#f3e5e5');
+                wallGrad.addColorStop(1, '#e8d5d5');
+                targetCtx.fillStyle = wallGrad;
+                targetCtx.fillRect(0, 0, w, h);
+
+                // 墙壁纹理 - 细微竖条纹
+                targetCtx.fillStyle = 'rgba(180,140,140,0.04)';
+                for (let x = 0; x < w; x += 40) {
+                    targetCtx.fillRect(x, 0, 1, h);
+                }
+
+                // 地板 - 深红色木地板
+                const floorY = 370;
+                const floorGrad = targetCtx.createLinearGradient(0, floorY, 0, h);
+                floorGrad.addColorStop(0, '#8b1a1a');
+                floorGrad.addColorStop(0.3, '#6d1010');
+                floorGrad.addColorStop(1, '#3d0505');
+                targetCtx.fillStyle = floorGrad;
+                targetCtx.fillRect(0, floorY, w, h - floorY);
+
+                // 地板木纹线条
+                targetCtx.strokeStyle = 'rgba(0,0,0,0.15)';
+                targetCtx.lineWidth = 1;
+                for (let y = floorY + 8; y < h; y += 22) {
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(0, y);
+                    targetCtx.lineTo(w, y + (Math.random() - 0.5) * 3);
+                    targetCtx.stroke();
+                }
+                // 重置随机种子的影响 - 用地板接缝
+                targetCtx.strokeStyle = 'rgba(30,0,0,0.3)';
+                targetCtx.lineWidth = 2;
+                for (let y = floorY + 15; y < h; y += 65) {
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(0, y);
+                    targetCtx.lineTo(w, y);
+                    targetCtx.stroke();
+                }
+
+                // 踢脚线
+                targetCtx.fillStyle = '#5a0d0d';
+                targetCtx.fillRect(0, floorY - 8, w, 10);
+                targetCtx.fillStyle = '#4a0808';
+                targetCtx.fillRect(0, floorY - 8, w, 3);
+
+                // ===== 天花板 =====
+                targetCtx.fillStyle = '#fdf6f6';
+                targetCtx.fillRect(0, 0, w, 22);
+                targetCtx.fillStyle = '#e8cccc';
+                targetCtx.fillRect(0, 20, w, 2);
+
+                // 天花板装饰线
+                targetCtx.strokeStyle = '#d4b8b8';
+                targetCtx.lineWidth = 1;
+                targetCtx.setLineDash([8, 20]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(30, 10);
+                targetCtx.lineTo(w - 30, 10);
+                targetCtx.stroke();
+                targetCtx.setLineDash([]);
+
+                // ===== 烟雾探测器 (天花板) =====
+                const sdX = 400,
+                    sdY = 16;
+                targetCtx.fillStyle = '#e8d8d8';
+                targetCtx.beginPath();
+                targetCtx.arc(sdX, sdY, 16, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#dcc8c8';
+                targetCtx.beginPath();
+                targetCtx.arc(sdX, sdY, 12, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#c8b0b0';
+                targetCtx.beginPath();
+                targetCtx.arc(sdX, sdY, 7, 0, Math.PI * 2);
+                targetCtx.fill();
+                // 小指示灯
+                targetCtx.fillStyle = '#ff3333';
+                targetCtx.beginPath();
+                targetCtx.arc(sdX, sdY + 3, 2.5, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.shadowColor = 'rgba(255,0,0,0.5)';
+                targetCtx.shadowBlur = 4;
+                targetCtx.fill();
+                targetCtx.shadowBlur = 0;
+
+                // ===== 空调出风口 (墙上部) =====
+                const acX = 430,
+                    acY = 48,
+                    acW = 90,
+                    acH = 28;
+                targetCtx.fillStyle = '#e5d5d5';
+                targetCtx.fillRect(acX - acW / 2, acY - acH / 2, acW, acH);
+                targetCtx.strokeStyle = '#c8b0b0';
+                targetCtx.lineWidth = 2;
+                targetCtx.strokeRect(acX - acW / 2, acY - acH / 2, acW, acH);
+                // 格栅
+                targetCtx.strokeStyle = '#d4baba';
+                targetCtx.lineWidth = 1;
+                for (let gx = acX - acW / 2 + 10; gx < acX + acW / 2; gx += 11) {
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(gx, acY - acH / 2 + 3);
+                    targetCtx.lineTo(gx, acY + acH / 2 - 3);
+                    targetCtx.stroke();
+                }
+
+                // ===== 床 =====
+                const bedX = 260,
+                    bedY = 290,
+                    bedW = 280,
+                    bedH = 170;
+                // 床架
+                targetCtx.fillStyle = '#7a1515';
+                targetCtx.fillRect(bedX - 8, bedY - 5, bedW + 16, bedH + 10);
+                targetCtx.fillStyle = '#5c0e0e';
+                targetCtx.fillRect(bedX - 8, bedY - 5, bedW + 16, 8);
+                // 床头板
+                targetCtx.fillStyle = '#6b1212';
+                targetCtx.fillRect(bedX - 4, bedY - 50, bedW + 8, 55);
+                targetCtx.fillStyle = '#8c1c1c';
+                targetCtx.fillRect(bedX + 20, bedY - 45, bedW - 40, 38);
+                targetCtx.fillStyle = '#a02020';
+                targetCtx.fillRect(bedX + 40, bedY - 38, bedW - 80, 25);
+                // 床垫
+                targetCtx.fillStyle = '#c44040';
+                targetCtx.fillRect(bedX, bedY, bedW, bedH);
+                targetCtx.fillStyle = '#d45050';
+                targetCtx.fillRect(bedX + 5, bedY + 3, bedW - 10, bedH - 6);
+                // 床单褶皱
+                targetCtx.strokeStyle = 'rgba(180,100,100,0.4)';
+                targetCtx.lineWidth = 1;
+                for (let fx = bedX + 20; fx < bedX + bedW - 20; fx += 35) {
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(fx, bedY + 5);
+                    targetCtx.quadraticCurveTo(fx + 8, bedY + bedH / 2, fx - 3, bedY + bedH - 5);
+                    targetCtx.stroke();
+                }
+                // 枕头
+                targetCtx.fillStyle = '#f5e0e0';
+                targetCtx.beginPath();
+                targetCtx.ellipse(bedX + 50, bedY + 20, 35, 18, -0.15, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#f8eaea';
+                targetCtx.beginPath();
+                targetCtx.ellipse(bedX + 55, bedY + 18, 30, 14, -0.1, 0, Math.PI * 2);
+                targetCtx.fill();
+                // 第二个枕头
+                targetCtx.fillStyle = '#f3dede';
+                targetCtx.beginPath();
+                targetCtx.ellipse(bedX + 100, bedY + 22, 30, 16, 0.05, 0, Math.PI * 2);
+                targetCtx.fill();
+                // 被子
+                targetCtx.fillStyle = '#d44545';
+                targetCtx.fillRect(bedX + 8, bedY + 55, bedW - 16, bedH - 50);
+                targetCtx.fillStyle = '#da5555';
+                targetCtx.fillRect(bedX + 15, bedY + 60, bedW - 30, bedH - 62);
+                // 被子折叠线
+                targetCtx.strokeStyle = 'rgba(200,130,130,0.5)';
+                targetCtx.lineWidth = 1.5;
+                targetCtx.beginPath();
+                targetCtx.moveTo(bedX + bedW / 2, bedY + 55);
+                targetCtx.lineTo(bedX + bedW / 2 - 10, bedY + bedH - 8);
+                targetCtx.stroke();
+
+                // ===== 左侧床头柜 =====
+                const ntLX = 155,
+                    ntLY = 285,
+                    ntW = 55,
+                    ntH = 50;
+                targetCtx.fillStyle = '#6b1515';
+                targetCtx.fillRect(ntLX, ntLY, ntW, ntH);
+                targetCtx.fillStyle = '#7d1c1c';
+                targetCtx.fillRect(ntLX + 3, ntLY + 3, ntW - 6, ntH - 6);
+                // 抽屉
+                targetCtx.fillStyle = '#8a2020';
+                targetCtx.fillRect(ntLX + 8, ntLY + 12, ntW - 16, ntH - 22);
+                targetCtx.fillStyle = '#c8a0a0';
+                targetCtx.beginPath();
+                targetCtx.arc(ntLX + ntW / 2, ntLY + ntH / 2 + 3, 3, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // ===== 台灯 (左侧床头柜上) =====
+                const lampX = 185,
+                    lampY = 285;
+                targetCtx.fillStyle = '#5a3030';
+                targetCtx.fillRect(lampX - 10, lampY - 28, 20, 28);
+                targetCtx.fillStyle = '#c88080';
+                targetCtx.beginPath();
+                targetCtx.moveTo(lampX - 22, lampY - 28);
+                targetCtx.lineTo(lampX + 22, lampY - 28);
+                targetCtx.lineTo(lampX + 14, lampY - 55);
+                targetCtx.lineTo(lampX - 14, lampY - 55);
+                targetCtx.closePath();
+                targetCtx.fill();
+                targetCtx.fillStyle = '#f5e0d0';
+                targetCtx.beginPath();
+                targetCtx.arc(lampX, lampY - 42, 13, Math.PI, 0);
+                targetCtx.fill();
+                // 灯光光晕
+                targetCtx.fillStyle = 'rgba(255,220,200,0.15)';
+                targetCtx.beginPath();
+                targetCtx.arc(lampX, lampY - 40, 30, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // ===== 右侧床头柜 =====
+                const ntRX = 555,
+                    ntRY = 285,
+                    ntRW = 55,
+                    ntRH = 50;
+                targetCtx.fillStyle = '#6b1515';
+                targetCtx.fillRect(ntRX, ntRY, ntRW, ntRH);
+                targetCtx.fillStyle = '#7d1c1c';
+                targetCtx.fillRect(ntRX + 3, ntRY + 3, ntRW - 6, ntRH - 6);
+                targetCtx.fillStyle = '#8a2020';
+                targetCtx.fillRect(ntRX + 8, ntRY + 12, ntRW - 16, ntRH - 22);
+                targetCtx.fillStyle = '#c8a0a0';
+                targetCtx.beginPath();
+                targetCtx.arc(ntRX + ntRW / 2, ntRY + ntRH / 2 + 3, 3, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // ===== 闹钟 (右侧床头柜上) =====
+                const clockX = 618,
+                    clockY = 280;
+                targetCtx.fillStyle = '#d8c0c0';
+                targetCtx.beginPath();
+                targetCtx.roundRect(clockX - 18, clockY - 22, 36, 30, 6);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#f5ecec';
+                targetCtx.beginPath();
+                targetCtx.roundRect(clockX - 14, clockY - 18, 28, 22, 3);
+                targetCtx.fill();
+                // 表盘
+                targetCtx.fillStyle = '#1a0000';
+                targetCtx.beginPath();
+                targetCtx.arc(clockX, clockY - 7, 10, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#fff';
+                targetCtx.beginPath();
+                targetCtx.arc(clockX, clockY - 7, 8, 0, Math.PI * 2);
+                targetCtx.fill();
+                // 指针
+                targetCtx.strokeStyle = '#333';
+                targetCtx.lineWidth = 1.5;
+                targetCtx.beginPath();
+                targetCtx.moveTo(clockX, clockY - 7);
+                targetCtx.lineTo(clockX + 5, clockY - 12);
+                targetCtx.stroke();
+                targetCtx.beginPath();
+                targetCtx.moveTo(clockX, clockY - 7);
+                targetCtx.lineTo(clockX - 3, clockY - 3);
+                targetCtx.stroke();
+                targetCtx.fillStyle = '#c00';
+                targetCtx.beginPath();
+                targetCtx.arc(clockX, clockY - 7, 1.5, 0, Math.PI * 2);
+                targetCtx.fill();
+                // 闹钟顶部的铃铛
+                targetCtx.fillStyle = '#c8a0a0';
+                targetCtx.beginPath();
+                targetCtx.arc(clockX - 6, clockY - 22, 5, Math.PI, 0);
+                targetCtx.fill();
+                targetCtx.beginPath();
+                targetCtx.arc(clockX + 6, clockY - 22, 5, Math.PI, 0);
+                targetCtx.fill();
+
+                // ===== 衣柜 (左侧) =====
+                const wardrobeX = 20,
+                    wardrobeY = 90,
+                    wardrobeW = 110,
+                    wardrobeH = 275;
+                targetCtx.fillStyle = '#7a1818';
+                targetCtx.fillRect(wardrobeX, wardrobeY, wardrobeW, wardrobeH);
+                targetCtx.fillStyle = '#8c2020';
+                targetCtx.fillRect(wardrobeX + 5, wardrobeY + 5, wardrobeW - 10, wardrobeH - 10);
+                // 衣柜门缝
+                targetCtx.strokeStyle = '#5a0e0e';
+                targetCtx.lineWidth = 2;
+                targetCtx.beginPath();
+                targetCtx.moveTo(wardrobeX + wardrobeW / 2, wardrobeY + 10);
+                targetCtx.lineTo(wardrobeX + wardrobeW / 2, wardrobeY + wardrobeH - 10);
+                targetCtx.stroke();
+                // 衣柜把手
+                targetCtx.fillStyle = '#c8a0a0';
+                targetCtx.fillRect(wardrobeX + wardrobeW / 2 - 15, wardrobeY + 140, 10, 3);
+                targetCtx.fillRect(wardrobeX + wardrobeW / 2 + 5, wardrobeY + 140, 10, 3);
+                // 衣柜顶部装饰
+                targetCtx.fillStyle = '#6b1212';
+                targetCtx.fillRect(wardrobeX - 3, wardrobeY - 5, wardrobeW + 6, 8);
+
+                // ===== 书架 (衣柜右侧上方) =====
+                const shelfX = 140,
+                    shelfY = 110,
+                    shelfW = 80,
+                    shelfH = 140;
+                targetCtx.fillStyle = '#6e1616';
+                targetCtx.fillRect(shelfX, shelfY, shelfW, shelfH);
+                // 隔板
+                for (let sy = shelfY + 40; sy < shelfY + shelfH; sy += 42) {
+                    targetCtx.fillStyle = '#5a1010';
+                    targetCtx.fillRect(shelfX, sy, shelfW, 4);
+                    targetCtx.fillStyle = '#7d1c1c';
+                    targetCtx.fillRect(shelfX, sy - 2, shelfW, 2);
+                }
+                // 书本
+                const bookColors = ['#c44040', '#a83030', '#d45555', '#b83535', '#9a2525', '#cc4848',
+                    '#c05050', '#b04040'
+                ];
+                for (let b = 0; b < 8; b++) {
+                    const bx = shelfX + 5 + (b % 4) * 18;
+                    const by = shelfY + 5 + Math.floor(b / 4) * 42;
+                    const bw = 14 + Math.random() * 6;
+                    const bh = 30 + Math.random() * 8;
+                    targetCtx.fillStyle = bookColors[b];
+                    targetCtx.fillRect(bx, by, bw, bh);
+                    targetCtx.strokeStyle = 'rgba(0,0,0,0.3)';
+                    targetCtx.lineWidth = 0.5;
+                    targetCtx.strokeRect(bx, by, bw, bh);
+                }
+
+                // ===== 画框 (床头上方墙壁) =====
+                const frameX = 330,
+                    frameY = 100,
+                    frameW = 140,
+                    frameH = 100;
+                targetCtx.fillStyle = '#8b1a1a';
+                targetCtx.fillRect(frameX - 6, frameY - 6, frameW + 12, frameH + 12);
+                targetCtx.fillStyle = '#c8a080';
+                targetCtx.fillRect(frameX, frameY, frameW, frameH);
+                // 画框内的简单风景
+                targetCtx.fillStyle = '#d4c0a0';
+                targetCtx.fillRect(frameX + 8, frameY + 8, frameW - 16, frameH - 16);
+                targetCtx.fillStyle = '#e8d8c0';
+                targetCtx.fillRect(frameX + 10, frameY + 25, frameW - 20, frameH - 42);
+                targetCtx.fillStyle = '#c0a880';
+                targetCtx.beginPath();
+                targetCtx.moveTo(frameX + 25, frameY + frameH - 20);
+                targetCtx.lineTo(frameX + 70, frameY + 35);
+                targetCtx.lineTo(frameX + 115, frameY + frameH - 20);
+                targetCtx.closePath();
+                targetCtx.fill();
+                // 画框玻璃反光
+                targetCtx.fillStyle = 'rgba(255,255,255,0.1)';
+                targetCtx.fillRect(frameX + 3, frameY + 3, frameW - 6, frameH / 2 - 6);
+
+                // ===== 窗帘 (右侧) =====
+                const curtainX = 650,
+                    curtainY = 30,
+                    curtainW = 75,
+                    curtainH = 335;
+                targetCtx.fillStyle = '#9a2020';
+                targetCtx.fillRect(curtainX, curtainY, curtainW, curtainH);
+                targetCtx.fillStyle = '#b03030';
+                for (let cx = curtainX; cx < curtainX + curtainW; cx += 15) {
+                    targetCtx.fillRect(cx + 3, curtainY, 9, curtainH);
+                }
+                // 窗帘褶皱阴影
+                targetCtx.strokeStyle = 'rgba(0,0,0,0.2)';
+                targetCtx.lineWidth = 1;
+                for (let cx = curtainX + 10; cx < curtainX + curtainW; cx += 15) {
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(cx, curtainY + 10);
+                    targetCtx.quadraticCurveTo(cx + 3, curtainY + curtainH / 2, cx, curtainY + curtainH - 10);
+                    targetCtx.stroke();
+                }
+                // 窗帘杆
+                targetCtx.fillStyle = '#4a3030';
+                targetCtx.fillRect(curtainX - 10, curtainY - 6, curtainW + 30, 6);
+                // 窗帘杆两端装饰球
+                targetCtx.fillStyle = '#5a3535';
+                targetCtx.beginPath();
+                targetCtx.arc(curtainX - 8, curtainY - 3, 7, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#5a3838';
+                targetCtx.beginPath();
+                targetCtx.arc(curtainX + curtainW + 18, curtainY - 3, 7, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // ===== 电源插座 (右侧墙角) =====
+                const outletX = 758,
+                    outletY = 375;
+                targetCtx.fillStyle = '#e5d5d5';
+                targetCtx.fillRect(outletX - 10, outletY - 8, 20, 16);
+                targetCtx.fillStyle = '#d8c8c8';
+                targetCtx.fillRect(outletX - 7, outletY - 5, 14, 10);
+                targetCtx.fillStyle = '#444';
+                targetCtx.fillRect(outletX - 3, outletY - 3, 2, 6);
+                targetCtx.fillRect(outletX + 2, outletY - 3, 2, 6);
+
+                // ===== 小地毯 =====
+                const rugX = 310,
+                    rugY = 365,
+                    rugW = 180,
+                    rugH = 20;
+                targetCtx.fillStyle = '#a02525';
+                targetCtx.beginPath();
+                targetCtx.ellipse(rugX + rugW / 2, rugY + rugH / 2, rugW / 2, rugH / 2, 0, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#b83535';
+                targetCtx.beginPath();
+                targetCtx.ellipse(rugX + rugW / 2, rugY + rugH / 2, rugW / 2 - 8, rugH / 2 - 3, 0, 0, Math.PI * 2);
+                targetCtx.fill();
+                // 地毯花纹
+                targetCtx.strokeStyle = 'rgba(200,150,150,0.5)';
+                targetCtx.lineWidth = 1;
+                targetCtx.setLineDash([4, 8]);
+                targetCtx.beginPath();
+                targetCtx.ellipse(rugX + rugW / 2, rugY + rugH / 2, rugW / 2 - 15, rugH / 2 - 4, 0, 0, Math.PI * 2);
+                targetCtx.stroke();
+                targetCtx.setLineDash([]);
+
+                // ===== 窗户 (窗帘后面隐约可见) =====
+                // 在窗帘之前画窗户
+                // 已经画了窗帘，窗户被遮住了，这里不需要额外绘制
+            }
+
+            // ==================== 半色调点阵预计算 ====================
+            let halftoneDots = [];
+            const dotSpacing = 7; // 点阵间距
+
+            function computeHalftone() {
+                // 创建离屏Canvas绘制场景
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = W;
+                offCanvas.height = H;
+                const offCtx = offCanvas.getContext('2d');
+                drawScene(offCtx, W, H);
+
+                const imageData = offCtx.getImageData(0, 0, W, H);
+                const pixels = imageData.data;
+                halftoneDots = [];
+
+                for (let y = dotSpacing / 2; y < H; y += dotSpacing) {
+                    for (let x = dotSpacing / 2; x < W; x += dotSpacing) {
+                        const idx = (Math.floor(y) * W + Math.floor(x)) * 4;
+                        if (idx >= pixels.length - 3) continue;
+                        const r = pixels[idx];
+                        const g = pixels[idx + 1];
+                        const b = pixels[idx + 2];
+                        // 计算感知亮度
+                        const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+                        // 亮度越低(暗色) -> 点越大
+                        const darkness = 1 - luminance / 255;
+                        const maxDotR = dotSpacing * 0.7;
+                        const dotRadius = darkness * maxDotR;
+                        if (dotRadius > 0.3) {
+                            halftoneDots.push({
+                                x: x,
+                                y: y,
+                                r: dotRadius,
+                                darkness: darkness
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 初始化时计算
+            computeHalftone();
+
+            // ==================== 绘制眼睛标记 ====================
+            function drawEyeMark(targetCtx, x, y, size = 18) {
+                // 发光光晕
+                const glowGrad = targetCtx.createRadialGradient(x, y, size * 0.3, x, y, size * 1.8);
+                glowGrad.addColorStop(0, 'rgba(255,40,40,0.85)');
+                glowGrad.addColorStop(0.4, 'rgba(255,20,20,0.5)');
+                glowGrad.addColorStop(0.7, 'rgba(200,0,0,0.2)');
+                glowGrad.addColorStop(1, 'rgba(180,0,0,0)');
+                targetCtx.fillStyle = glowGrad;
+                targetCtx.beginPath();
+                targetCtx.arc(x, y, size * 1.8, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // 眼睛白色部分
+                targetCtx.fillStyle = '#fff';
+                targetCtx.beginPath();
+                targetCtx.ellipse(x, y, size * 0.7, size * 0.5, 0, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // 眼睛边框
+                targetCtx.strokeStyle = '#cc0000';
+                targetCtx.lineWidth = 2;
+                targetCtx.beginPath();
+                targetCtx.ellipse(x, y, size * 0.7, size * 0.5, 0, 0, Math.PI * 2);
+                targetCtx.stroke();
+
+                // 虹膜
+                const irisGrad = targetCtx.createRadialGradient(x, y, 1, x, y, size * 0.35);
+                irisGrad.addColorStop(0, '#1a0000');
+                irisGrad.addColorStop(0.6, '#3a0000');
+                irisGrad.addColorStop(1, '#880000');
+                targetCtx.fillStyle = irisGrad;
+                targetCtx.beginPath();
+                targetCtx.arc(x, y, size * 0.35, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // 瞳孔
+                targetCtx.fillStyle = '#000';
+                targetCtx.beginPath();
+                targetCtx.arc(x, y, size * 0.15, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // 高光
+                targetCtx.fillStyle = '#fff';
+                targetCtx.beginPath();
+                targetCtx.arc(x + size * 0.12, y - size * 0.1, size * 0.08, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // 放射线
+                targetCtx.strokeStyle = 'rgba(255,60,60,0.5)';
+                targetCtx.lineWidth = 0.6;
+                for (let a = 0; a < Math.PI * 2; a += Math.PI / 5) {
+                    const sx = x + Math.cos(a) * size * 0.8;
+                    const sy = y + Math.sin(a) * size * 0.6;
+                    const ex = x + Math.cos(a) * size * 1.3;
+                    const ey = y + Math.sin(a) * size * 0.9;
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(sx, sy);
+                    targetCtx.lineTo(ex, ey);
+                    targetCtx.stroke();
+                }
+            }
+
+            // ==================== 故障效果绘制 ====================
+            function drawGlitchOverlay(targetCtx, w, h, time) {
+                // 半透明红色覆盖
+                targetCtx.fillStyle = 'rgba(180,0,0,0.25)';
+                targetCtx.fillRect(0, 0, w, h);
+
+                // 水平glitch条纹
+                const numStripes = 15 + Math.floor(Math.sin(time * 7) * 8);
+                for (let i = 0; i < numStripes; i++) {
+                    const sy = Math.random() * h;
+                    const sh = 2 + Math.random() * 8;
+                    const sx = (Math.random() - 0.5) * 40;
+                    targetCtx.fillStyle = Math.random() < 0.5 ?
+                        'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.4)';
+                    targetCtx.fillRect(sx, sy, w * 1.3, sh);
+                }
+
+                // 模拟监控矩阵 - 分割画面
+                const cols = 4;
+                const rows = 3;
+                const cellW = w / cols;
+                const cellH = h / rows;
+
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        const cx = col * cellW;
+                        const cy = row * cellH;
+                        // 随机切换的"监控画面"
+                        const flickerVal = Math.sin(time * 12 + row * 3 + col * 7) * 0.5 + 0.5;
+                        const alpha = 0.15 + flickerVal * 0.35;
+
+                        targetCtx.fillStyle = `rgba(${180 + Math.random()*75},${Math.random()*30},${Math.random()*30},${alpha})`;
+                        targetCtx.fillRect(cx + 2, cy + 2, cellW - 4, cellH - 4);
+
+                        // 画面边框
+                        targetCtx.strokeStyle = 'rgba(255,100,100,0.5)';
+                        targetCtx.lineWidth = 1;
+                        targetCtx.strokeRect(cx + 2, cy + 2, cellW - 4, cellH - 4);
+
+                        // 随机"REC"文字
+                        if (Math.random() < 0.3) {
+                            targetCtx.fillStyle = '#ff0000';
+                            targetCtx.font = 'bold 9px monospace';
+                            targetCtx.fillText('● REC', cx + 6, cy + 16);
+                        }
+                    }
+                }
+
+                // 大文字提示
+                const bigAlpha = 0.5 + Math.sin(time * 3) * 0.4;
+                targetCtx.fillStyle = `rgba(255,20,20,${bigAlpha})`;
+                targetCtx.font = 'bold 40px "Courier New", monospace';
+                targetCtx.textAlign = 'center';
+                targetCtx.fillText('⚠ 全部暴露 ⚠', w / 2, h / 2 - 10);
+                targetCtx.font = 'bold 18px "Courier New", monospace';
+                targetCtx.fillText('ALL CAMERAS EXPOSED', w / 2, h / 2 + 35);
+                targetCtx.textAlign = 'start';
+
+                // 闪烁的扫描线
+                targetCtx.fillStyle = 'rgba(255,0,0,0.08)';
+                const scanY = (time * 200) % h;
+                targetCtx.fillRect(0, scanY, w, 3);
+                targetCtx.fillRect(0, (scanY + h / 2) % h, w, 2);
+
+                // 角落的时间戳
+                targetCtx.fillStyle = 'rgba(255,200,200,0.7)';
+                targetCtx.font = '11px monospace';
+                const now = new Date();
+                targetCtx.fillText(now.toISOString().slice(0, 19).replace('T', ' '), w - 200, h - 12);
+                targetCtx.fillText('CAM-00' + (Math.floor(Math.random() * 9) + 1), 15, h - 12);
+            }
+
+            // ==================== 主绘制循环 ====================
+            let frameCount = 0;
+            let flickerPhase = 0;
+
+            function draw(timestamp) {
+                frameCount++;
+                flickerPhase += 0.06;
+
+                ctx.clearRect(0, 0, W, H);
+
+                // 绘制场景
+                drawScene(ctx, W, H);
+
+                // 微微闪烁 - 亮度波动
+                const flickerAmount = Math.sin(flickerPhase * 4.5) * 0.03 + Math.sin(flickerPhase * 7.3) * 0.02;
+                ctx.fillStyle = flickerAmount > 0 ?
+                    `rgba(255,255,255,${flickerAmount})` :
+                    `rgba(0,0,0,${-flickerAmount})`;
+                ctx.fillRect(0, 0, W, H);
+
+                // 随机水平干扰线（偶尔出现）
+                if (Math.random() < 0.08 && !allExposed) {
+                    const noiseY = Math.random() * H;
+                    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+                    ctx.fillRect(0, noiseY, W, 2);
+                }
+                if (Math.random() < 0.04 && !allExposed) {
+                    const noiseY2 = Math.random() * H;
+                    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+                    ctx.fillRect(0, noiseY2, W, 1);
+                }
+
+                // 绘制半色调点阵
+                ctx.fillStyle = '#b81515';
+                for (const dot of halftoneDots) {
+                    if (dot.r > 0.3) {
+                        ctx.beginPath();
+                        ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // 第二层更小的点半色调（增加密度）
+                ctx.fillStyle = '#c82020';
+                for (const dot of halftoneDots) {
+                    if (dot.r > 1.8 && dot.r < 3.5) {
+                        ctx.beginPath();
+                        ctx.arc(dot.x + dotSpacing / 2, dot.y + dotSpacing / 3, dot.r * 0.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // 绘制已发现的眼睛标记
+                foundCameras.forEach(id => {
+                    const spot = cameraSpots.find(c => c.id === id);
+                    if (spot) {
+                        const pulse = 1 + Math.sin(timestamp / 600 + id) * 0.2;
+                        drawEyeMark(ctx, spot.x, spot.y, 16 * pulse);
+                    }
+                });
+
+                // 如果全部暴露 - 绘制故障效果
+                if (allExposed) {
+                    const elapsed = (timestamp - exposedStartTime) / 1000;
+                    drawGlitchOverlay(ctx, W, H, elapsed);
+
+                    // 对未发现的标记也闪烁显示
+                    cameraSpots.forEach(spot => {
+                        if (!foundCameras.has(spot.id)) {
+                            const blinkAlpha = 0.5 + Math.sin(timestamp / 200 + spot.id) * 0.5;
+                            if (blinkAlpha > 0.55) {
+                                ctx.fillStyle = `rgba(255,80,80,${blinkAlpha})`;
+                                ctx.beginPath();
+                                ctx.arc(spot.x, spot.y, spot.r + 4, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.strokeStyle = 'rgba(255,0,0,0.8)';
+                                ctx.lineWidth = 2;
+                                ctx.setLineDash([3, 3]);
+                                ctx.stroke();
+                                ctx.setLineDash([]);
+                            }
+                        }
+                    });
+                }
+
+                // 噪点覆盖（微弱的胶片颗粒感）
+                if (frameCount % 3 === 0 && !allExposed) {
+                    const noiseAlpha = 0.015;
+                    for (let ny = 0; ny < H; ny += 45) {
+                        for (let nx = 0; nx < W; nx += 45) {
+                            if (Math.random() < 0.5) {
+                                ctx.fillStyle =
+                                    `rgba(${Math.random()>0.5?255:0},${Math.random()>0.5?255:0},${Math.random()>0.5?255:0},${noiseAlpha})`;
+                                ctx.fillRect(nx + Math.random() * 40, ny + Math.random() * 40, 1 + Math.random() * 2, 1 +
+                                    Math.random());
+                            }
+                        }
+                    }
+                }
+
+                requestAnimationFrame(draw);
+            }
+
+            // ==================== 点击检测 ====================
+            function getCanvasCoords(e) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = W / rect.width;
+                const scaleY = H / rect.height;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: (clientX - rect.left) * scaleX,
+                    y: (clientY - rect.top) * scaleY
+                };
+            }
+
+            function handleClick(e) {
+                if (!audioInitialized) {
+                    initAudio();
+                }
+
+                const coords = getCanvasCoords(e);
+                const cx = coords.x;
+                const cy = coords.y;
+
+                // 检查是否点击了摄像头
+                let foundOne = false;
+                for (const spot of cameraSpots) {
+                    if (foundCameras.has(spot.id)) continue;
+                    const dist = Math.hypot(cx - spot.x, cy - spot.y);
+                    // 使用稍大的点击检测区域
+                    const clickRadius = spot.r + 8;
+                    if (dist < clickRadius) {
+                        // 找到了！
+                        foundCameras.add(spot.id);
+                        camerasFound = foundCameras.size;
+                        foundOne = true;
+                        playClickSound(true);
+
+                        // 更新UI
+                        counterEl.textContent = `${camerasFound}/${totalCameras}`;
+                        if (camerasFound >= totalCameras) {
+                            allExposed = true;
+                            exposedStartTime = performance.now();
+                            counterEl.classList.add('all-found');
+                            container.classList.add('exposed');
+                            canvasWrapper.classList.add('exposed');
+                            canvas.classList.add('glitching');
+                            hintEl.textContent = '⚠ 所有摄像头已被发现！隐私无处可藏！';
+                            hintEl.classList.add('warning');
+                            playExposedAlarm();
+                            // 几秒后停止glitch动画循环（保持效果但减轻）
+                            setTimeout(() => {
+                                canvas.classList.remove('glitching');
+                            }, 4000);
+                        } else {
+                            hintEl.textContent =
+                                `🔍 发现了一个！还有 ${totalCameras - camerasFound} 个摄像头隐藏在房间中...`;
+                            hintEl.style.color = '#ff8888';
+                        }
+                        break;
+                    }
+                }
+
+                if (!foundOne) {
+                    playClickSound(false);
+                    if (camerasFound === 0) {
+                        hintEl.textContent = '🤔 那里没有摄像头...再仔细找找其他地方吧';
+                    } else if (camerasFound < totalCameras) {
+                        hintEl.textContent =
+                            `🔍 再找找...还有 ${totalCameras - camerasFound} 个摄像头藏匿在房间中`;
+                    }
+                    hintEl.style.color = '#996666';
+                    // 短暂闪烁提示
+                    hintEl.style.opacity = '0.5';
+                    setTimeout(() => { hintEl.style.opacity = '1'; }, 150);
+                }
+
+                // 防止默认行为
+                e.preventDefault();
+            }
+
+            // ==================== 事件监听 ====================
+            canvas.addEventListener('click', handleClick);
+            canvas.addEventListener('touchstart', function(e) {
+                if (e.touches.length === 1) {
+                    handleClick(e);
+                }
+            }, { passive: false });
+
+            // 鼠标移动时检测是否悬停在摄像头区域（给微小视觉提示）
+            canvas.addEventListener('mousemove', function(e) {
+                if (allExposed) return;
+                const coords = getCanvasCoords(e);
+                const cx = coords.x;
+                const cy = coords.y;
+                let nearCamera = false;
+                for (const spot of cameraSpots) {
+                    if (foundCameras.has(spot.id)) continue;
+                    const dist = Math.hypot(cx - spot.x, cy - spot.y);
+                    if (dist < spot.r + 15) {
+                        nearCamera = true;
+                        break;
+                    }
+                }
+                canvas.style.cursor = nearCamera ? 'pointer' : 'crosshair';
+                if (nearCamera) {
+                    canvas.style.filter = 'brightness(1.05)';
+                } else {
+                    canvas.style.filter = '';
+                }
+            });
+
+            // 窗口大小改变时重新计算半色调
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    computeHalftone();
+                }, 500);
+            });
+
+            // ==================== 键盘快捷键 ====================
+            window.addEventListener('keydown', function(e) {
+                if (e.key === 'r' && e.ctrlKey) {
+                    // Ctrl+R 重置游戏（调试用）
+                    e.preventDefault();
+                    resetGame();
+                }
+                if (e.key === 'f' && e.ctrlKey && e.shiftKey) {
+                    // Ctrl+Shift+F 全部发现（调试用）
+                    e.preventDefault();
+                    revealAll();
+                }
+            });
+
+            function resetGame() {
+                foundCameras.clear();
+                camerasFound = 0;
+                allExposed = false;
+                counterEl.textContent = '0/8';
+                counterEl.classList.remove('all-found');
+                container.classList.remove('exposed');
+                canvasWrapper.classList.remove('exposed');
+                canvas.classList.remove('glitching');
+                hintEl.textContent = '🖱️ 点击房间物品，寻找隐藏的针孔摄像头...';
+                hintEl.classList.remove('warning');
+                hintEl.style.color = '#996666';
+                hintEl.style.opacity = '1';
+                stopDrone();
+                if (audioCtx && droneActive === false) {
+                    startDrone();
+                }
+                computeHalftone();
+            }
+
+            function revealAll() {
+                cameraSpots.forEach(spot => {
+                    foundCameras.add(spot.id);
+                });
+                camerasFound = totalCameras;
+                allExposed = true;
+                exposedStartTime = performance.now();
+                counterEl.textContent = `${totalCameras}/${totalCameras}`;
+                counterEl.classList.add('all-found');
+                container.classList.add('exposed');
+                canvasWrapper.classList.add('exposed');
+                canvas.classList.add('glitching');
+                hintEl.textContent = '⚠ 所有摄像头已被发现！隐私无处可藏！';
+                hintEl.classList.add('warning');
+                playExposedAlarm();
+                setTimeout(() => {
+                    canvas.classList.remove('glitching');
+                }, 4000);
+            }
+
+            // ==================== 启动 ====================
+            function init() {
+                computeHalftone();
+                counterEl.textContent = '0/8';
+                hintEl.textContent = '🖱️ 点击房间物品，寻找隐藏的针孔摄像头...';
+                requestAnimationFrame(draw);
+            }
+
+            // 页面加载完成后初始化
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+
+            // ==================== 导出调试接口 ====================
+            console.log('🔴 窥视者之眼 - The Watcher\'s Eye');
+            console.log('📷 房间中有 ' + totalCameras + ' 个隐藏的针孔摄像头');
+            console.log('🖱️ 点击物品来寻找它们');
+            console.log('💡 提示: 仔细观察天花板、墙壁、家具上的不寻常之处');
+            console.log('🔑 调试: Ctrl+R 重置 | Ctrl+Shift+F 全部发现');
+            console.log('📍 摄像头隐藏在:');
+            cameraSpots.forEach(s => {
+                console.log(`   - ${s.item} (坐标: ${s.x}, ${s.y})`);
+            });
+
+            // 暴露方法到全局
+            window.watchersEye = {
+                reset: resetGame,
+                revealAll: revealAll,
+                getCameras: () => cameraSpots,
+                getFound: () => Array.from(foundCameras),
+                getState: () => ({
+                    camerasFound,
+                    totalCameras,
+                    allExposed,
+                    audioInitialized,
+                    droneActive
+                }),
+            };
+        })();
+    </script>
+</body>
+</html>
+```
